@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Trend Analysis - IoT Inventory System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.0/dist/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@2.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            text-align: center;
+            padding: 20px;
+            transition: transform 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-card.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .stat-card.warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .stat-card.info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .stat-card.dark {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .chart-tabs {
+            border-bottom: 2px solid #e9ecef;
+            margin-bottom: 20px;
+        }
+        .chart-tab {
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            color: #6c757d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .chart-tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+        .chart-tab:hover {
+            color: #667eea;
+        }
+        .insight-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        .insight-icon {
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+        .filter-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .product-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #28a745;
+        }
+        .product-card.low-stock {
+            border-left-color: #dc3545;
+        }
+        .metric-badge {
+            font-size: 0.8rem;
+            padding: 4px 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="main-card p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-1"><i class="fas fa-chart-line text-primary me-2"></i>Advanced Trend Analysis</h2>
+                            <p class="text-muted mb-0">Comprehensive insights into your inventory performance and patterns</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Statistics -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card success">
+                    <i class="fas fa-boxes fa-2x mb-2"></i>
+                    <h4 id="total-items">-</h4>
+                    <p class="mb-0">Active Products</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card info">
+                    <i class="fas fa-chart-bar fa-2x mb-2"></i>
+                    <h4 id="total-transactions">-</h4>
+                    <p class="mb-0">Total Transactions</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card warning">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                    <h4 id="low-stock-items">-</h4>
+                    <p class="mb-0">Low Stock Items</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card dark">
+                    <i class="fas fa-rupee-sign fa-2x mb-2"></i>
+                    <h4 id="total-value">-</h4>
+                    <p class="mb-0">Inventory Value</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters and Controls -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="filter-section">
+                    <div class="row align-items-center">
+                        <div class="col-md-3">
+                            <label class="form-label"><i class="fas fa-filter me-2"></i>Time Range</label>
+                            <select class="form-select" id="timeRange">
+                                <option value="1h">Last Hour</option>
+                                <option value="24h" selected>Last 24 Hours</option>
+                                <option value="7d">Last 7 Days</option>
+                                <option value="30d">Last 30 Days</option>
+                                <option value="all">All Time</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label"><i class="fas fa-box me-2"></i>Product Filter</label>
+                            <select class="form-select" id="productFilter">
+                                <option value="all" selected>All Products</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label"><i class="fas fa-chart-pie me-2"></i>Chart Type</label>
+                            <select class="form-select" id="chartType">
+                                <option value="line" selected>Line Chart</option>
+                                <option value="bar">Bar Chart</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button class="btn btn-primary w-100" onclick="refreshData()">
+                                <i class="fas fa-sync-alt me-2"></i>Refresh Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart Tabs -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="main-card p-4">
+                    <div class="chart-tabs">
+                        <button class="chart-tab active" onclick="showChart('inventory')">
+                            <i class="fas fa-chart-line me-2"></i>Inventory Trends
+                        </button>
+                        <button class="chart-tab" onclick="showChart('consumption')">
+                            <i class="fas fa-chart-bar me-2"></i>Consumption Analysis
+                        </button>
+                        <button class="chart-tab" onclick="showChart('value')">
+                            <i class="fas fa-chart-pie me-2"></i>Value Distribution
+                        </button>
+                        <button class="chart-tab" onclick="showChart('insights')">
+                            <i class="fas fa-lightbulb me-2"></i>Smart Insights
+                        </button>
+                    </div>
+                    
+                    <!-- Inventory Trends Chart -->
+                    <div id="inventory-chart" class="chart-section">
+                        <h5 class="mb-3"><i class="fas fa-chart-line text-primary me-2"></i>Inventory Quantity Over Time</h5>
+                        <div class="chart-container">
+                            <canvas id="inventoryChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Consumption Analysis Chart -->
+                    <div id="consumption-chart" class="chart-section" style="display: none;">
+                        <h5 class="mb-3"><i class="fas fa-chart-bar text-success me-2"></i>Product Consumption Patterns</h5>
+                        <div class="chart-container">
+                            <canvas id="consumptionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Value Distribution Chart -->
+                    <div id="value-chart" class="chart-section" style="display: none;">
+                        <h5 class="mb-3"><i class="fas fa-chart-pie text-warning me-2"></i>Inventory Value Distribution</h5>
+                        <div class="chart-container">
+                            <canvas id="valueChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Smart Insights -->
+                    <div id="insights-chart" class="chart-section" style="display: none;">
+                        <h5 class="mb-3"><i class="fas fa-lightbulb text-info me-2"></i>Smart Insights & Recommendations</h5>
+                        <div id="insights-container">
+                            <!-- Insights will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Performance Table -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="main-card p-4">
+                    <h5 class="mb-3"><i class="fas fa-table text-secondary me-2"></i>Product Performance Summary</h5>
+                    <div id="product-table">
+                        <!-- Product table will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentChart = 'inventory';
+        let chartData = [];
+        let currentInventory = {};
+        let charts = {};
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('timeRange').addEventListener('change', loadData);
+            document.getElementById('productFilter').addEventListener('change', filterData);
+            document.getElementById('chartType').addEventListener('change', updateChartType);
+        }
+
+        function loadData() {
+            fetch('/api/trends_data')
+                .then(response => response.json())
+                .then(data => {
+                    chartData = data.history;
+                    currentInventory = data.current_inventory;
+                    if (data.history.length > 0) {
+                        populateProductFilter(data.history);
+                        calculateStats(data.history);
+                        renderCurrentChart();
+                        renderProductTable(data.history);
+                    } else {
+                        showNoDataMessage();
+                    }
+                });
+        }
+
+        function populateProductFilter(data) {
+            const products = [...new Set(data.map(item => item.item_name))];
+            const filter = document.getElementById('productFilter');
+            filter.innerHTML = '<option value="all" selected>All Products</option>';
+            products.forEach(product => {
+                filter.innerHTML += `<option value="${product}">${product}</option>`;
+            });
+        }
+
+        function filterData() {
+            renderCurrentChart();
+        }
+
+        function updateChartType() {
+            renderCurrentChart();
+        }
+
+        function showChart(chartType) {
+            // Hide all chart sections
+            document.querySelectorAll('.chart-section').forEach(section => {
+                section.style.display = 'none';
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.chart-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected chart and activate tab
+            document.getElementById(chartType + '-chart').style.display = 'block';
+            event.target.classList.add('active');
+            
+            currentChart = chartType;
+            renderCurrentChart();
+        }
+
+        function renderCurrentChart() {
+            switch(currentChart) {
+                case 'inventory':
+                    renderInventoryChart();
+                    break;
+                case 'consumption':
+                    renderConsumptionChart();
+                    break;
+                case 'value':
+                    renderValueChart();
+                    break;
+                case 'insights':
+                    renderInsights();
+                    break;
+            }
+        }
+
+        function renderInventoryChart() {
+            const filteredData = filterDataByTimeAndProduct(chartData);
+            const datasets = {};
+            
+            filteredData.forEach(log => {
+                if (!datasets[log.item_name]) {
+                    datasets[log.item_name] = {
+                        label: log.item_name,
+                        data: [],
+                        fill: false,
+                        borderColor: getRandomColor(),
+                        backgroundColor: getRandomColor(0.2),
+                        tension: 0.1
+                    };
+                }
+                datasets[log.item_name].data.push({
+                    x: new Date(log.timestamp),
+                    y: log.current_quantity
+                });
+            });
+
+            const ctx = document.getElementById('inventoryChart').getContext('2d');
+            if (charts.inventory) charts.inventory.destroy();
+            
+            const chartType = document.getElementById('chartType').value;
+            const chartConfig = {
+                type: chartType,
+                data: {
+                    datasets: Object.values(datasets)
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            };
+            
+            // Configure options based on chart type
+            if (chartType === 'line') {
+                chartConfig.options.scales = {
+                    x: {
+                        type: 'time',
+                        time: {
+                            unit: 'minute',
+                            tooltipFormat: 'PPpp'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Time'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Quantity'
+                        },
+                        beginAtZero: true
+                    }
+                };
+            } else if (chartType === 'bar') {
+                // For bar charts, we need to group data by time periods
+                const timeGroupedData = groupDataByTime(filteredData);
+                chartConfig.data.labels = timeGroupedData.labels;
+                chartConfig.data.datasets = timeGroupedData.datasets;
+                chartConfig.options.scales = {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Time Period'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Quantity'
+                        },
+                        beginAtZero: true
+                    }
+                };
+            }
+            
+            charts.inventory = new Chart(ctx, chartConfig);
+        }
+
+        function renderConsumptionChart() {
+            const filteredData = filterDataByTimeAndProduct(chartData);
+            const consumptionData = calculateConsumption(filteredData);
+            
+            const ctx = document.getElementById('consumptionChart').getContext('2d');
+            if (charts.consumption) charts.consumption.destroy();
+            
+            charts.consumption = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: consumptionData.labels,
+                    datasets: [{
+                        label: 'Consumption Rate',
+                        data: consumptionData.values,
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Consumption Rate (units/hour)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderValueChart() {
+            const filteredData = filterDataByTimeAndProduct(chartData);
+            const valueData = calculateValueDistribution(filteredData);
+            
+            const ctx = document.getElementById('valueChart').getContext('2d');
+            if (charts.value) charts.value.destroy();
+            
+            charts.value = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: valueData.labels,
+                    datasets: [{
+                        data: valueData.values,
+                        backgroundColor: [
+                            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                            '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderInsights() {
+            const filteredData = filterDataByTimeAndProduct(chartData);
+            const insights = generateInsights(filteredData);
+            
+            const container = document.getElementById('insights-container');
+            container.innerHTML = insights.map(insight => `
+                <div class="insight-card">
+                    <div class="d-flex align-items-center">
+                        <i class="fas ${insight.icon} insight-icon text-${insight.color}"></i>
+                        <div>
+                            <h6 class="mb-1">${insight.title}</h6>
+                            <p class="mb-0 text-muted">${insight.description}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderProductTable(data) {
+            const products = getProductSummary(data);
+            const table = document.getElementById('product-table');
+            
+            table.innerHTML = `
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th>Current Stock</th>
+                                <th>Initial Stock</th>
+                                <th>Consumption Rate</th>
+                                <th>Value</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${products.map(product => `
+                                <tr>
+                                    <td><strong>${product.name}</strong></td>
+                                    <td>${product.currentStock.toFixed(2)} ${product.unit}</td>
+                                    <td>${product.initialStock.toFixed(2)} ${product.unit}</td>
+                                    <td>
+                                        <span class="badge bg-${product.consumptionRate > 0.5 ? 'danger' : 'success'} metric-badge">
+                                            ${product.consumptionRate.toFixed(2)}/hr
+                                        </span>
+                                    </td>
+                                    <td>₹${product.value.toFixed(2)}</td>
+                                    <td>
+                                        <span class="badge bg-${product.status === 'Low Stock' ? 'danger' : 'success'}">
+                                            ${product.status}
+                                        </span>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function calculateStats(data) {
+            const uniqueItems = new Set(data.map(log => log.item_name));
+            document.getElementById('total-items').textContent = uniqueItems.size;
+            document.getElementById('total-transactions').textContent = data.length;
+            
+            const lowStockItems = getLowStockItems(data);
+            document.getElementById('low-stock-items').textContent = lowStockItems.length;
+            
+            const totalValue = calculateTotalValue(data);
+            document.getElementById('total-value').textContent = `₹${totalValue.toFixed(2)}`;
+        }
+
+        function filterDataByTimeAndProduct(data) {
+            let filtered = data;
+            const timeRange = document.getElementById('timeRange').value;
+            const productFilter = document.getElementById('productFilter').value;
+            
+            // Filter by time
+            if (timeRange !== 'all') {
+                const now = new Date();
+                let cutoff;
+                switch(timeRange) {
+                    case '1h': cutoff = new Date(now - 60*60*1000); break;
+                    case '24h': cutoff = new Date(now - 24*60*60*1000); break;
+                    case '7d': cutoff = new Date(now - 7*24*60*60*1000); break;
+                    case '30d': cutoff = new Date(now - 30*24*60*60*1000); break;
+                }
+                filtered = filtered.filter(item => new Date(item.timestamp) >= cutoff);
+            }
+            
+            // Filter by product
+            if (productFilter !== 'all') {
+                filtered = filtered.filter(item => item.item_name === productFilter);
+            }
+            
+            return filtered;
+        }
+
+        function calculateConsumption(data) {
+            const consumption = {};
+            data.forEach(log => {
+                if (!consumption[log.item_name]) {
+                    consumption[log.item_name] = [];
+                }
+                consumption[log.item_name].push(log.current_quantity);
+            });
+            
+            const labels = Object.keys(consumption);
+            const values = labels.map(product => {
+                const quantities = consumption[product];
+                if (quantities.length > 1) {
+                    const change = quantities[0] - quantities[quantities.length - 1];
+                    const timeSpan = (new Date(data[0].timestamp) - new Date(data[data.length - 1].timestamp)) / (1000 * 60 * 60); // hours
+                    return Math.abs(change / timeSpan);
+                }
+                return 0;
+            });
+            
+            return { labels, values };
+        }
+
+        function calculateValueDistribution(data) {
+            const valueByProduct = {};
+            data.forEach(log => {
+                if (!valueByProduct[log.item_name]) {
+                    valueByProduct[log.item_name] = 0;
+                }
+                valueByProduct[log.item_name] = log.current_quantity * log.price_per_unit;
+            });
+            
+            return {
+                labels: Object.keys(valueByProduct),
+                values: Object.values(valueByProduct)
+            };
+        }
+
+        function generateInsights(data) {
+            const insights = [];
+            
+            // Low stock insight
+            const lowStockItems = getLowStockItems(data);
+            if (lowStockItems.length > 0) {
+                insights.push({
+                    icon: 'exclamation-triangle',
+                    color: 'warning',
+                    title: 'Low Stock Alert',
+                    description: `${lowStockItems.length} items are running low on stock. Consider restocking soon.`
+                });
+            }
+            
+            // High consumption insight
+            const highConsumption = getHighConsumptionItems(data);
+            if (highConsumption.length > 0) {
+                insights.push({
+                    icon: 'chart-line',
+                    color: 'success',
+                    title: 'High Demand Products',
+                    description: `${highConsumption.length} products are being consumed rapidly. Monitor stock levels closely.`
+                });
+            }
+            
+            // Value insight
+            const totalValue = calculateTotalValue(data);
+            if (totalValue > 10000) {
+                insights.push({
+                    icon: 'rupee-sign',
+                    color: 'info',
+                    title: 'High Inventory Value',
+                    description: `Total inventory value is ₹${totalValue.toFixed(2)}. Consider insurance coverage.`
+                });
+            }
+            
+            return insights;
+        }
+
+        function getProductSummary(data) {
+            const products = {};
+            
+            // Use current inventory data for product names and details
+            Object.values(currentInventory).forEach(slot => {
+                if (slot.item_name) {
+                    products[slot.item_name] = {
+                        name: slot.item_name,
+                        currentStock: 0,
+                        initialStock: 0,
+                        unit: slot.unit,
+                        value: 0,
+                        consumptionRate: 0
+                    };
+                }
+            });
+            
+            // Update with historical data for quantities
+            data.forEach(log => {
+                if (products[log.item_name]) {
+                    products[log.item_name].currentStock = log.current_quantity;
+                    products[log.item_name].value = log.current_quantity * log.price_per_unit;
+                    // Use the first record as initial stock
+                    if (products[log.item_name].initialStock === 0) {
+                        products[log.item_name].initialStock = log.current_quantity;
+                    }
+                }
+            });
+            
+            return Object.values(products).map(product => ({
+                ...product,
+                status: product.currentStock < product.initialStock * 0.2 ? 'Low Stock' : 'In Stock'
+            }));
+        }
+
+        function getLowStockItems(data) {
+            const products = getProductSummary(data);
+            return products.filter(p => p.status === 'Low Stock');
+        }
+
+        function getHighConsumptionItems(data) {
+            const consumption = calculateConsumption(data);
+            return consumption.labels.filter((_, index) => consumption.values[index] > 0.5);
+        }
+
+        function calculateTotalValue(data) {
+            const products = getProductSummary(data);
+            return products.reduce((sum, product) => sum + product.value, 0);
+        }
+
+        function refreshData() {
+            loadData();
+        }
+
+        function showNoDataMessage() {
+            document.querySelectorAll('.chart-container').forEach(container => {
+                container.innerHTML = '<p class="text-center text-muted">No historical data available. Start using the system to generate analytics.</p>';
+            });
+        }
+
+        function getRandomColor(opacity = 1) {
+            const colors = [
+                '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+            ];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            if (opacity < 1) {
+                return color + Math.floor(opacity * 255).toString(16).padStart(2, '0');
+            }
+            return color;
+        }
+
+        function groupDataByTime(data) {
+            // Group data by hour for bar chart
+            const grouped = {};
+            const labels = [];
+            
+            data.forEach(log => {
+                const date = new Date(log.timestamp);
+                const hourKey = date.toLocaleDateString() + ' ' + date.getHours() + ':00';
+                
+                if (!grouped[hourKey]) {
+                    grouped[hourKey] = {};
+                    labels.push(hourKey);
+                }
+                
+                if (!grouped[hourKey][log.item_name]) {
+                    grouped[hourKey][log.item_name] = [];
+                }
+                grouped[hourKey][log.item_name].push(log.current_quantity);
+            });
+            
+            // Create datasets for each product
+            const datasets = [];
+            const products = [...new Set(data.map(log => log.item_name))];
+            
+            products.forEach(product => {
+                const dataset = {
+                    label: product,
+                    data: labels.map(label => {
+                        const values = grouped[label][product] || [0];
+                        return values.reduce((sum, val) => sum + val, 0) / values.length; // Average
+                    }),
+                    backgroundColor: getRandomColor(0.6),
+                    borderColor: getRandomColor(),
+                    borderWidth: 1
+                };
+                datasets.push(dataset);
+            });
+            
+            return { labels, datasets };
+        }
+    </script>
+</body>
+</html> 

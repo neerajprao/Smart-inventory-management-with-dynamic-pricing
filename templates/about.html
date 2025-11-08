@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - IoT Inventory System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .feature-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+        .tech-badge {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        .step-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        .step-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .alert-box {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .info-box {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="main-card p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-1"><i class="fas fa-info-circle text-primary me-2"></i>About This System</h2>
+                            <p class="text-muted mb-0">Smart IoT Inventory Management with Real-time Monitoring</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- What is this System Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="main-card p-4">
+                    <h4 class="mb-3"><i class="fas fa-lightbulb text-warning me-2"></i>What is this System?</h4>
+                    <p class="lead">
+                        This is a <strong>Smart Inventory Management System</strong> that combines IoT technology with a web interface to help you manage your inventory automatically and efficiently.
+                    </p>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-robot text-primary me-2"></i>IoT Automation</h6>
+                            <p>A physical device (ESP32) with multiple sensors that automatically:</p>
+                            <ul>
+                                <li><strong>HX711 + Load Cell:</strong> Weighs your products in real-time</li>
+                                <li><strong>MQ2 Gas Sensor:</strong> Detects smoke, LPG, propane, methane, alcohol, hydrogen</li>
+                                <li><strong>DHT11 Sensor:</strong> Monitors temperature and humidity levels</li>
+                                <li><strong>16x2 LCD Display:</strong> Shows current readings locally</li>
+                                <li><strong>WiFi Connectivity:</strong> Sends data to web dashboard</li>
+                                <li><strong>Alert System:</strong> Triggers SMS notifications when needed</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-desktop text-success me-2"></i>Web Dashboard</h6>
+                            <p>A user-friendly website that lets you:</p>
+                            <ul>
+                                <li>View all your inventory at a glance</li>
+                                <li>Add and manage products manually</li>
+                                <li>See sales trends and analytics</li>
+                                <li>Receive SMS alerts on your phone</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- How to Use Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="main-card p-4">
+                    <h4 class="mb-3"><i class="fas fa-user-guide text-info me-2"></i>How to Use This System</h4>
+                    
+                    <div class="alert-box">
+                        <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                        <strong>Before You Start:</strong> Make sure your IoT device (ESP32) is connected to the same WiFi network as your computer and the system is running.
+                    </div>
+
+                    <h5 class="mt-4 mb-3"><i class="fas fa-cog text-primary me-2"></i>Step 1: Setup Your Products</h5>
+                    <div class="step-card">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="step-number">1</span>
+                            <strong>Go to "Configure Slots"</strong>
+                        </div>
+                        <p class="mb-2">Click on "Configure Slots" in the navigation menu to set up your inventory items.</p>
+                    </div>
+                    
+                    <div class="step-card">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="step-number">2</span>
+                            <strong>Add Your Products</strong>
+                        </div>
+                        <p class="mb-2">For each product, enter:</p>
+                        <ul>
+                            <li><strong>Product Name:</strong> What you're selling (e.g., "Rice", "Sugar")</li>
+                            <li><strong>Current Quantity:</strong> How much you have right now</li>
+                            <li><strong>Unit:</strong> Kg, Liters, Pieces, etc.</li>
+                            <li><strong>Price per Unit:</strong> Cost per unit</li>
+                            <li><strong>Low Stock Threshold:</strong> When to get alerts (default: 20% of initial quantity)</li>
+                        </ul>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="step-number">3</span>
+                            <strong>IoT Slot Setup</strong>
+                        </div>
+                        <p class="mb-2">One slot is marked as "IoT" - this connects to your physical device. Place the product you want to monitor automatically on the IoT weight sensor.</p>
+                    </div>
+
+                    <h5 class="mt-4 mb-3"><i class="fas fa-eye text-success me-2"></i>Step 2: Monitor Your Inventory</h5>
+                    <div class="step-card">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="step-number">4</span>
+                            <strong>Dashboard Overview</strong>
+                        </div>
+                        <p class="mb-2">The main dashboard shows:</p>
+                        <ul>
+                            <li><strong>Real-time quantities</strong> for all your products</li>
+                            <li><strong>Low stock warnings</strong> (red indicators)</li>
+                            <li><strong>Last updated timestamps</strong> for each item</li>
+                            <li><strong>Environmental conditions</strong> (temperature, humidity, gas detection)</li>
+                        </ul>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="step-number">5</span>
+                            <strong>Manual Updates</strong>
+                        </div>
+                        <p class="mb-2">For non-IoT slots, manually update quantities when you add or sell items by clicking "Configure Slots" and editing the values.</p>
+                    </div>
+
+                    <h5 class="mt-4 mb-3"><i class="fas fa-chart-line text-warning me-2"></i>Step 3: Analyze Trends</h5>
+                    <div class="step-card">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="step-number">6</span>
+                            <strong>View Analytics</strong>
+                        </div>
+                        <p class="mb-2">Go to "Trends" to see:</p>
+                        <ul>
+                            <li><strong>Sales patterns</strong> over time</li>
+                            <li><strong>Popular products</strong> and their usage</li>
+                            <li><strong>Inventory history</strong> for better planning</li>
+                        </ul>
+                    </div>
+
+                    <h5 class="mt-4 mb-3"><i class="fas fa-bell text-danger me-2"></i>Step 4: SMS Alerts Setup</h5>
+                    <div class="step-card">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="step-number">7</span>
+                            <strong>Configure SMS Alerts</strong>
+                        </div>
+                        <p class="mb-2">To receive SMS alerts on your phone:</p>
+                        <ol>
+                            <li>Create a <code>.env</code> file in the project folder</li>
+                            <li>Add your Twilio credentials (see setup guide)</li>
+                            <li>You'll receive alerts for:
+                                <ul>
+                                    <li>Low stock situations</li>
+                                    <li>Gas/smoke detection</li>
+                                    <li>High temperature or humidity</li>
+                                </ul>
+                            </li>
+                        </ol>
+                    </div>
+
+                    <div class="info-box">
+                        <i class="fas fa-info-circle text-info me-2"></i>
+                        <strong>Pro Tips:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Set realistic low stock thresholds to avoid too many alerts</li>
+                            <li>Regularly check the Trends page to understand your sales patterns</li>
+                            <li>Keep your IoT device clean and properly calibrated for accurate readings</li>
+                            <li>Use the test mode feature to simulate IoT data when testing</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- IoT Components Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="main-card p-4">
+                    <h4 class="mb-3"><i class="fas fa-microchip text-primary me-2"></i>IoT Components & Sensors</h4>
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-weight text-info me-2"></i>HX711 + Load Cell</h6>
+                                    <p class="card-text">High-precision weight sensor that measures inventory quantities in real-time.</p>
+                                    <ul class="small">
+                                        <li>Capacity: Up to 5kg</li>
+                                        <li>Accuracy: ±0.1g</li>
+                                        <li>24-bit ADC for precise readings</li>
+                                        <li>Automatic calibration</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-fire text-danger me-2"></i>MQ2 Gas Sensor</h6>
+                                    <p class="card-text">Multi-gas detector that monitors air quality and detects harmful gases.</p>
+                                    <ul class="small">
+                                        <li>Detects: Smoke, LPG, Propane, Methane</li>
+                                        <li>Also detects: Alcohol, Hydrogen, CO</li>
+                                        <li>Fast response time: <10s</li>
+                                        <li>Analog output for precise readings</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-thermometer-half text-warning me-2"></i>DHT11 Sensor</h6>
+                                    <p class="card-text">Digital temperature and humidity sensor for environmental monitoring.</p>
+                                    <ul class="small">
+                                        <li>Temperature range: 0-50°C (±2°C)</li>
+                                        <li>Humidity range: 20-90% (±5%)</li>
+                                        <li>Digital output (no calibration needed)</li>
+                                        <li>Low power consumption</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-tv text-success me-2"></i>16x2 LCD Display</h6>
+                                    <p class="card-text">Local display showing real-time sensor readings and system status.</p>
+                                    <ul class="small">
+                                        <li>2 lines x 16 characters</li>
+                                        <li>Shows weight, temperature, humidity</li>
+                                        <li>Displays gas detection status</li>
+                                        <li>Easy to read from distance</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Features Section -->
+        <div class="row g-4 mb-4">
+            <div class="col-12">
+                <h4 class="mb-3"><i class="fas fa-star text-warning me-2"></i>Key Features</h4>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="fas fa-microchip feature-icon"></i>
+                    <h5>Smart IoT Integration</h5>
+                    <p class="text-muted">Automatic weight sensing, environmental monitoring, and real-time data updates.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="fas fa-chart-line feature-icon"></i>
+                    <h5>Analytics & Trends</h5>
+                    <p class="text-muted">Visual charts and reports to understand your inventory patterns and make better decisions.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <i class="fas fa-sms feature-icon"></i>
+                    <h5>Smart Alerts</h5>
+                    <p class="text-muted">Get instant SMS notifications for low stock, gas leaks, and environmental issues.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technology Stack -->
+        <div class="row">
+            <div class="col-12">
+                <div class="main-card p-4">
+                    <h4 class="mb-4"><i class="fas fa-code text-secondary me-2"></i>Technology Used</h4>
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-2 text-center"><strong>Backend:</strong></div>
+                        <div class="col-md-10">
+                            <span class="badge bg-primary tech-badge me-2"><i class="fab fa-python me-1"></i>Python</span>
+                            <span class="badge bg-dark tech-badge"><i class="fas fa-flask me-1"></i>Flask</span>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-2 text-center"><strong>Frontend:</strong></div>
+                        <div class="col-md-10">
+                            <span class="badge bg-danger tech-badge me-2"><i class="fab fa-html5 me-1"></i>HTML5</span>
+                            <span class="badge bg-info text-dark tech-badge me-2"><i class="fab fa-css3-alt me-1"></i>CSS3</span>
+                            <span class="badge bg-warning text-dark tech-badge me-2"><i class="fab fa-js-square me-1"></i>JavaScript</span>
+                            <span class="badge bg-success tech-badge"><i class="fas fa-chart-pie me-1"></i>Chart.js</span>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-2 text-center"><strong>IoT Hardware:</strong></div>
+                        <div class="col-md-10">
+                             <span class="badge bg-secondary tech-badge me-2">ESP32</span>
+                             <span class="badge bg-secondary tech-badge me-2">HX711 Load Cell Amp</span>
+                             <span class="badge bg-secondary tech-badge me-2">DHT11 Sensor</span>
+                             <span class="badge bg-secondary tech-badge me-2">MQ2 Gas Sensor</span>
+                             <span class="badge bg-secondary tech-badge">16x2 LCD</span>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-2 text-center"><strong>Services:</strong></div>
+                        <div class="col-md-10">
+                            <span class="badge bg-info tech-badge me-2"><i class="fas fa-sms me-1"></i>Twilio SMS</span>
+                            <span class="badge bg-success tech-badge"><i class="fas fa-wifi me-1"></i>WiFi</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html> 

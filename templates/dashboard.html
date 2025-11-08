@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Inventory Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .dashboard-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .iot-slot {
+            border-left: 4px solid #28a745;
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+        }
+        .manual-slot {
+            border-left: 4px solid #007bff;
+            background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+        }
+        .low-stock {
+            border-left: 4px solid #dc3545;
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+        }
+        .status-badge {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+        }
+        .refresh-btn {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .modal-content {
+            border-radius: 15px;
+            border: none;
+        }
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+        .btn {
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        .test-mode-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        /* Styling for price trend table rows */
+        .table-danger.bg-opacity-25 { background-color: rgba(220, 53, 69, 0.1); } /* Light red for decrease */
+        .table-success.bg-opacity-25 { background-color: rgba(40, 167, 69, 0.1); } /* Light green for increase */
+    </style>
+</head>
+<body>
+    <div class="test-mode-toggle">
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="testModeToggle">
+            <label class="form-check-label fw-bold" for="testModeToggle">
+                <i class="fas fa-microchip me-1"></i>Test Mode
+            </label>
+        </div>
+    </div>
+
+    <div class="container-fluid py-4">
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="dashboard-card p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-1">
+                                <i class="fas fa-warehouse text-primary me-2"></i>
+                                IoT Inventory Dashboard
+                            </h2>
+                            <p class="text-muted mb-0">Welcome, {{ user }}! Real-time inventory monitoring</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('trends') }}" class="btn btn-outline-info">
+                                <i class="fas fa-chart-line me-1"></i>Trends
+                            </a>
+                            <a href="{{ url_for('about') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-info-circle me-1"></i>About
+                            </a>
+                            <button class="btn btn-outline-primary" onclick="openConfigureModal()">
+                                <i class="fas fa-cog me-1"></i>Configure Slots
+                            </button>
+                            <button class="btn btn-primary" onclick="refreshInventory()" id="refreshBtn">
+                                <i class="fas fa-sync-alt me-1"></i>Refresh
+                            </button>
+                            <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">
+                                <i class="fas fa-sign-out-alt me-1"></i>Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4" id="iotTestControls" style="display: none;">
+            <div class="col-12">
+                <div class="dashboard-card p-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-flask me-2"></i>IoT Simulation Controls
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label class="form-label">Simulate Weight (grams)</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="simulateWeight" value="500" min="0" step="10">
+                                <button class="btn btn-success" onclick="simulateIoTWeight()">
+                                    <i class="fas fa-paper-plane me-1"></i>Send
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Temperature (°C)</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="simulateTemp" value="25" min="-10" max="50" step="0.1">
+                                <button class="btn btn-warning" onclick="simulateSensorData()">
+                                    <i class="fas fa-thermometer-half me-1"></i>Send
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Humidity (%)</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="simulateHumidity" value="60" min="0" max="100" step="1">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Gas Detection</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="simulateGas">
+                                <label class="form-check-label" for="simulateGas">Gas Detected</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-12">
+                            <label class="form-label">Quick Presets</label>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-secondary" onclick="setWeight(100)">100g</button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="setWeight(500)">500g</button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="setWeight(1000)">1Kg</button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="setWeight(2000)">2Kg</button>
+                                <button class="btn btn-sm btn-outline-warning" onclick="setNormalConditions()">Normal</button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="setAlertConditions()">Alert</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="dashboard-card p-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-thermometer-half me-2"></i>Environmental Monitoring
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <i class="fas fa-thermometer-half fa-2x text-warning mb-2"></i>
+                                <h4 id="currentTemp">--°C</h4>
+                                <p class="text-muted mb-0">Temperature</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <i class="fas fa-tint fa-2x text-info mb-2"></i>
+                                <h4 id="currentHumidity">--%</h4>
+                                <p class="text-muted mb-0">Humidity</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <i class="fas fa-wind fa-2x text-success mb-2"></i>
+                                <h4 id="gasStatus">CLEAR</h4>
+                                <p class="text-muted mb-0">Air Quality</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <i class="fas fa-microchip fa-2x text-primary mb-2" id="iotStatusIcon"></i>
+                                <h4 id="iotStatus">ONLINE</h4>
+                                <p class="text-muted mb-0">IoT Status</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="dashboard-card p-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-boxes me-2"></i>Live Inventory Status
+                    </h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Slot</th>
+                                    <th>Product Name</th>
+                                    <th>Unit</th>
+                                    <th>Current Quantity</th>
+                                    <th>Price per Unit (₹)</th>
+                                    <th>Total Value (₹)</th>
+                                    <th>Status</th>
+                                    <th>Last Updated</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody">
+                                {% for slot in slots %}
+                                <tr class="{% if slot.is_iot %}iot-slot{% else %}manual-slot{% endif %} {% if slot.current_quantity < slot.initial_quantity * slot.threshold %}low-stock{% endif %}">
+                                    <td>
+                                        <strong>Slot {{ slot.id }}</strong>
+                                        {% if slot.is_iot %}
+                                        <span class="badge bg-success status-badge ms-1">IoT</span>
+                                        {% else %}
+                                        <span class="badge bg-primary status-badge ms-1">Manual</span>
+                                        {% endif %}
+                                    </td>
+                                    <td id="item_name_{{ loop.index0 }}">{{ slot.item_name or 'Not Configured' }}</td>
+                                    <td id="unit_{{ loop.index0 }}">{{ slot.unit }}</td>
+                                    <td id="current_quantity_{{ loop.index0 }}">{{ slot.current_quantity }}</td>
+                                    <td id="price_per_unit_{{ loop.index0 }}">{{ slot.price_per_unit }}</td>
+                                    <td id="total_value_{{ loop.index0 }}">{{ '%.2f' % (slot.current_quantity * slot.price_per_unit) }}</td>
+                                    <td id="status_{{ loop.index0 }}">
+                                        {% if slot.current_quantity == 0 %}
+                                        <span class="badge bg-secondary">Empty</span>
+                                        {% elif slot.current_quantity < slot.initial_quantity * slot.threshold %}
+                                        <span class="badge bg-danger">Low Stock</span>
+                                        {% else %}
+                                        <span class="badge bg-success">In Stock</span>
+                                        {% endif %}
+                                    </td>
+                                    <td id="last_updated_{{ loop.index0 }}">
+                                        {{ slot.last_updated or 'Never' }}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="editSlot({{ slot.id }})">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="dashboard-card p-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-chart-bar me-2"></i>Product Price Estimates & Changes
+                    </h5>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" id="priceTrendSearch" placeholder="Search by Product ID or Change Direction...">
+                    </div>
+                    <div id="priceTrendsContainer" class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <p class="text-center text-muted mt-3">Loading price trend data...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+
+    <div class="modal fade" id="editSlotModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-edit me-2"></i>Edit Slot Configuration
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editSlotForm">
+                        <input type="hidden" id="editSlotId">
+                        <div class="mb-3">
+                            <label class="form-label">Product Name</label>
+                            <input type="text" class="form-control" id="editItemName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Measurement Unit</label>
+                            <select class="form-select" id="editUnit">
+                                <option value="Kg">Kilograms (Kg)</option>
+                                <option value="Liters">Liters (L)</option>
+                                <option value="Packets">Packets</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Price per Unit (₹)</label>
+                            <input type="number" class="form-control" id="editPricePerUnit" min="0" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Current Quantity</label>
+                            <input type="number" class="form-control" id="editCurrentQuantity" min="0" step="0.01" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveSlotChanges()">
+                        <i class="fas fa-save me-1"></i>Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let testMode = false;
+        let refreshInterval;
+        // NEW: Global variable to store the raw price trend data
+        let globalPriceTrendsData = [];
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshInventory();
+            refreshSensorData();
+            startAutoRefresh();
+            setupTestModeToggle();
+            
+            // NEW: Fetch price trend data and set up search listener
+            fetchPriceTrendData();
+
+            const searchInput = document.getElementById('priceTrendSearch');
+            if (searchInput) {
+                // Re-render the table every time the user types
+                searchInput.addEventListener('keyup', filterPriceTrends);
+            }
+        });
+
+        // Test mode toggle
+        function setupTestModeToggle() {
+            const toggle = document.getElementById('testModeToggle');
+            toggle.addEventListener('change', function() {
+                testMode = this.checked;
+                toggleTestMode(testMode);
+                document.getElementById('iotTestControls').style.display = testMode ? 'block' : 'none';
+            });
+        }
+
+        // Toggle test mode on backend
+        function toggleTestMode(enabled) {
+            fetch('/api/toggle_test_mode', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ test_mode: enabled })
+            });
+        }
+
+        // Simulate IoT weight
+        function simulateIoTWeight() {
+            const weight = document.getElementById('simulateWeight').value;
+            fetch('/api/iot/weight', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ weight: parseFloat(weight) })
+            }).then(() => {
+                refreshInventory();
+            });
+        }
+
+        // Simulate sensor data
+        function simulateSensorData() {
+            const temperature = parseFloat(document.getElementById('simulateTemp').value);
+            const humidity = parseFloat(document.getElementById('simulateHumidity').value);
+            const gasDetected = document.getElementById('simulateGas').checked;
+            
+            fetch('/api/iot/sensor_data', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    temperature: temperature,
+                    humidity: humidity,
+                    gas_analog: gasDetected ? 1000 : 0,
+                    gas_detected: gasDetected
+                })
+            }).then(() => {
+                refreshSensorData();
+            });
+        }
+
+        // Quick weight presets
+        function setWeight(weight) {
+            document.getElementById('simulateWeight').value = weight;
+        }
+
+        // Set normal environmental conditions
+        function setNormalConditions() {
+            document.getElementById('simulateTemp').value = 25;
+            document.getElementById('simulateHumidity').value = 60;
+            document.getElementById('simulateGas').checked = false;
+            simulateSensorData();
+        }
+
+        // Set alert environmental conditions
+        function setAlertConditions() {
+            document.getElementById('simulateTemp').value = 40;
+            document.getElementById('simulateHumidity').value = 85;
+            document.getElementById('simulateGas').checked = true;
+            simulateSensorData();
+        }
+
+        // Refresh sensor data
+        function refreshSensorData() {
+            fetch('/api/iot/sensor_data')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('currentTemp').textContent = data.temperature.toFixed(1) + '°C';
+                    document.getElementById('currentHumidity').textContent = data.humidity.toFixed(0) + '%';
+                    document.getElementById('gasStatus').textContent = data.gas_detected ? 'DETECTED' : 'CLEAR';
+                    
+                    const iotStatusElement = document.getElementById('iotStatus');
+                    const iotIconElement = document.getElementById('iotStatusIcon'); 
+                    
+                    const isConnected = data.is_connected;
+
+                    // 1. Update Status Text
+                    iotStatusElement.textContent = isConnected ? 'ONLINE' : 'OFFLINE';
+
+                    // 2. Update Icon Color (Blue for Online, Red for Offline)
+                    if (isConnected) {
+                        iotIconElement.classList.remove('text-danger', 'text-warning'); 
+                        iotIconElement.classList.add('text-primary');
+                    } else {
+                        iotIconElement.classList.remove('text-primary', 'text-warning');
+                        iotIconElement.classList.add('text-danger');
+                    }
+                    
+                    // Update colors based on conditions
+                    const tempElement = document.getElementById('currentTemp');
+                    const humidityElement = document.getElementById('currentHumidity');
+                    const gasElement = document.getElementById('gasStatus');
+                    
+                    // Temperature color coding
+                    if (data.temperature > 35) {
+                        tempElement.className = 'text-danger';
+                    } else if (data.temperature > 30) {
+                        tempElement.className = 'text-warning';
+                    } else {
+                        tempElement.className = 'text-success';
+                    }
+                    
+                    // Humidity color coding
+                    if (data.humidity > 80) {
+                        humidityElement.className = 'text-danger';
+                    } else if (data.humidity > 70) {
+                        humidityElement.className = 'text-warning';
+                    } else {
+                        humidityElement.className = 'text-success';
+                    }
+                    
+                    // Gas status color coding
+                    if (data.gas_detected) {
+                        gasElement.className = 'text-danger';
+                    } else {
+                        gasElement.className = 'text-success';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching sensor data:', error);
+                });
+        }
+
+        // Refresh inventory data
+        function refreshInventory() {
+            const refreshBtn = document.getElementById('refreshBtn');
+            refreshBtn.classList.add('refresh-btn');
+            
+            fetch('/api/inventory')
+                .then(response => response.json())
+                .then(data => {
+                    updateInventoryTable(data.slots);
+                    refreshBtn.classList.remove('refresh-btn');
+                })
+                .catch(error => {
+                    console.error('Error fetching inventory:', error);
+                    refreshBtn.classList.remove('refresh-btn');
+                });
+        }
+
+        // Update inventory table
+        function updateInventoryTable(slots) {
+            const tableBody = document.getElementById('inventoryTableBody');
+            tableBody.innerHTML = ''; // Clear the table body first
+
+            if (slots.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="9" class="text-center">No inventory slots configured.</td></tr>';
+                return;
+            }
+
+            slots.forEach(slot => {
+                const isLowStock = slot.current_quantity > 0 && slot.current_quantity < (slot.initial_quantity * slot.threshold);
+                const rowClass = slot.is_iot ? 'iot-slot' : 'manual-slot';
+                const lowStockClass = isLowStock ? 'low-stock' : '';
+
+                let statusBadge;
+                if (slot.current_quantity <= 0) {
+                    statusBadge = '<span class="badge bg-secondary">Empty</span>';
+                } else if (isLowStock) {
+                    statusBadge = '<span class="badge bg-danger">Low Stock</span>';
+                } else {
+                    statusBadge = '<span class="badge bg-success">In Stock</span>';
+                }
+                
+                const totalValue = (slot.current_quantity * slot.price_per_unit).toFixed(2);
+                const lastUpdated = slot.last_updated ? new Date(slot.last_updated).toLocaleString() : 'Never';
+                const slotTypeBadge = slot.is_iot 
+                    ? '<span class="badge bg-success status-badge ms-1">IoT</span>'
+                    : '<span class="badge bg-primary status-badge ms-1">Manual</span>';
+
+                const newRowHTML = `
+                    <tr class="${rowClass} ${lowStockClass}">
+                        <td><strong>Slot ${slot.id}</strong> ${slotTypeBadge}</td>
+                        <td>${slot.item_name || 'Not Configured'}</td>
+                        <td>${slot.unit}</td>
+                        <td>${slot.current_quantity.toFixed(2)}</td>
+                        <td>${slot.price_per_unit.toFixed(2)}</td>
+                        <td>${totalValue}</td>
+                        <td>${statusBadge}</td>
+                        <td>${lastUpdated}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick="editSlot(${slot.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tableBody.insertAdjacentHTML('beforeend', newRowHTML);
+            });
+        }
+
+        // Edit slot
+        function editSlot(slotId) {
+            // Since we need the full slots data, we fetch it again to be safe
+            fetch('/api/inventory')
+                .then(response => response.json())
+                .then(data => {
+                    const slot = data.slots.find(s => s.id === slotId);
+                    if (slot) {
+                        document.getElementById('editSlotId').value = slotId;
+                        document.getElementById('editItemName').value = slot.item_name || '';
+                        document.getElementById('editUnit').value = slot.unit;
+                        document.getElementById('editPricePerUnit').value = slot.price_per_unit;
+                        document.getElementById('editCurrentQuantity').value = slot.current_quantity;
+                        
+                        // Disable quantity editing for IoT slot for clarity
+                        document.getElementById('editCurrentQuantity').disabled = slot.is_iot;
+
+                        new bootstrap.Modal(document.getElementById('editSlotModal')).show();
+                    }
+                });
+        }
+
+        // Save slot changes
+        function saveSlotChanges() {
+            const slotId = parseInt(document.getElementById('editSlotId').value);
+            const itemName = document.getElementById('editItemName').value;
+            const unit = document.getElementById('editUnit').value;
+            const pricePerUnit = parseFloat(document.getElementById('editPricePerUnit').value);
+            const currentQuantity = parseFloat(document.getElementById('editCurrentQuantity').value);
+            
+            fetch('/api/update_slot', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    slot_id: slotId,
+                    item_name: itemName,
+                    unit: unit,
+                    price_per_unit: pricePerUnit,
+                    current_quantity: currentQuantity
+                })
+            }).then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('editSlotModal')).hide();
+                    refreshInventory();
+                } else {
+                    alert('Error updating slot: ' + data.error);
+                }
+            });
+        }
+
+        // Open configure slots modal (placeholder for now)
+        function openConfigureModal() {
+            window.location.href = '/configure_slots';
+        }
+
+        // Auto refresh every 5 seconds
+        function startAutoRefresh() {
+            // Refresh inventory and sensors together
+            refreshInterval = setInterval(() => {
+                refreshInventory();
+                refreshSensorData();
+            }, 5000);
+        }
+
+        // Stop auto refresh when page is hidden
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                clearInterval(refreshInterval);
+            } else {
+                startAutoRefresh();
+            }
+        });
+
+
+        // --- NEW FUNCTIONS FOR PRICE TREND DATA (Product Price Estimates & Changes) ---
+
+        // Function to fetch and process the price trend data
+        function fetchPriceTrendData() {
+            fetch('/api/price_change_trends')
+                .then(response => response.json())
+                .then(data => {
+                    globalPriceTrendsData = data; // Store the raw data
+                    renderPriceTrends(data); // Render initially
+                })
+                .catch(error => {
+                    console.error('Error fetching price trend data:', error);
+                    document.getElementById('priceTrendsContainer').innerHTML = '<p class="text-danger">Failed to load price trend data. Check Flask console for CSV path errors.</p>';
+                });
+        }
+
+        // Function to dynamically create and render the HTML table
+        function renderPriceTrends(trendsData) {
+            const container = document.getElementById('priceTrendsContainer');
+            if (!container) return;
+
+            if (trendsData.length === 0) {
+                container.innerHTML = '<p class="text-center text-muted mt-3">No matching price trend records found.</p>';
+                return;
+            }
+
+            let tableHTML = `
+                <table class="table table-sm table-hover">
+                    <thead class="table-info sticky-top">
+                        <tr>
+                            <th>Product ID</th>
+                            <th>Estimated Price (₹)</th>
+                            <th>Price Change %</th>
+                            <th>Change Direction</th>
+                            <th>Historical Mean Price (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            trendsData.forEach(item => {
+                // Determine if there is a change
+                const hasChange = item.price_change_pct !== 0;
+
+                // Display value directly as a percentage
+                const changePct = item.price_change_pct.toFixed(2) + '%'; 
+                
+                // CORRECTED LOGIC: Green for Increase, Red for Decrease, Grey for No Change
+                const isIncrease = item.price_change_pct > 0;
+                
+                // Set text color and icon
+                let changeClass, icon, directionText;
+                
+                if (isIncrease) {
+                    changeClass = 'text-success fw-bold';
+                    icon = '<i class="fas fa-arrow-up me-1"></i>';
+                    directionText = item.change_direction;
+                } else if (item.price_change_pct < 0) {
+                    changeClass = 'text-danger fw-bold';
+                    icon = '<i class="fas fa-arrow-down me-1"></i>';
+                    directionText = item.change_direction;
+                } else {
+                    // NEW: Handles 0% change
+                    changeClass = 'text-muted';
+                    icon = '<i class="fas fa-minus me-1"></i>';
+                    directionText = 'No Changes'; 
+                }
+                
+                // Set row background color
+                const rowStyleClass = isIncrease ? 'table-success bg-opacity-25' : (item.price_change_pct < 0 ? 'table-danger bg-opacity-25' : 'table-light');
+
+                tableHTML += `
+                    <tr class="${rowStyleClass}">
+                        <td>${item.product_id}</td>
+                        <td>${item.estimated_price.toFixed(2)}</td>
+                        <td class="${changeClass}">${icon}${changePct}</td>
+                        <td>${directionText}</td>
+                        <td>${item.mean_lag_price.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            container.innerHTML = tableHTML;
+        }
+
+        // ... (rest of the script remains the same)
+
+        // Function to filter and re-render the table based on search input
+        function filterPriceTrends() {
+            const searchTerm = document.getElementById('priceTrendSearch').value.toLowerCase().trim();
+            
+            const filteredData = globalPriceTrendsData.filter(item => {
+                // Search by product_id or change_direction
+                return item.product_id.toLowerCase().includes(searchTerm) || 
+                       item.change_direction.toLowerCase().includes(searchTerm);
+            });
+
+            renderPriceTrends(filteredData);
+        }
+        // --- END NEW FUNCTIONS ---
+    </script>
+</body>
+</html>
